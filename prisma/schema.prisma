@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TipoUsuario {
+  ADMIN
+  INSTITUICAO
+  ADOTANTE
+}
+
+enum TipoResidencia {
+  CASA
+  APARTAMENTO
+  CHACARA
+  OUTRO
+}
+
+enum StatusMatch {
+  PENDENTE
+  EM_ANDAMENTO
+  APROVADO
+  CANCELADO
+}
+
+model Instituicao {
+  id_instituicao Int     @id @default(autoincrement())
+  cnpj           String  @unique @db.VarChar(14)
+  razao_social   String  @db.VarChar(200)
+  endereco       String  @db.VarChar(255)
+  foto           String? @db.VarChar(500)
+
+  animais  Animal[]
+  usuarios Usuario[]
+
+  @@map("instituicao")
+}
+
+model Animal {
+  id_animal       Int       @id @default(autoincrement())
+  raca            String?   @db.VarChar(100)
+  tipo            String    @db.VarChar(50)
+  data_nascimento DateTime? @db.Date
+  detalhes        String?
+  foto            String?   @db.VarChar(500)
+  id_instituicao  Int
+
+  instituicao Instituicao    @relation(fields: [id_instituicao], references: [id_instituicao])
+  vacinas     AnimalVacina[]
+  matches     Match[]
+
+  @@index([id_instituicao])
+  @@map("animal")
+}
+
+model Vacina {
+  id_vacina Int    @id @default(autoincrement())
+  nome      String @db.VarChar(150)
+
+  animais AnimalVacina[]
+
+  @@map("vacina")
+}
+
+model AnimalVacina {
+  id_animal_vacina Int      @id @default(autoincrement())
+  id_animal        Int
+  id_vacina        Int
+  data_aplicacao   DateTime @db.Date
+
+  animal Animal @relation(fields: [id_animal], references: [id_animal])
+  vacina Vacina @relation(fields: [id_vacina], references: [id_vacina])
+
+  @@index([id_animal])
+  @@index([id_vacina])
+  @@map("animal_vacina")
+}
+
+model Adotante {
+  id_adotante        Int            @id @default(autoincrement())
+  cpf                String         @unique @db.VarChar(11)
+  nome               String         @db.VarChar(200)
+  endereco           String         @db.VarChar(255)
+  tipo_residencia    TipoResidencia
+  possui_animais     Boolean
+  quantidade_animais Int
+  tipos_animais      String?
+
+  id_usuario Int?     @unique
+  usuario    Usuario? @relation(fields: [id_usuario], references: [id_usuario])
+
+  matches Match[]
+
+  @@map("adotante")
+}
+
+model Match {
+  id_match    Int         @id @default(autoincrement())
+  id_adotante Int
+  id_animal   Int
+  data_pedido DateTime    @default(now())
+  status      StatusMatch @default(PENDENTE)
+
+  adotante Adotante @relation(fields: [id_adotante], references: [id_adotante])
+  animal   Animal   @relation(fields: [id_animal], references: [id_animal])
+
+  @@index([id_adotante])
+  @@index([id_animal])
+  @@map("match")
+}
+
+model Usuario {
+  id_usuario Int         @id @default(autoincrement())
+  nome       String      @db.VarChar(200)
+  email      String      @unique @db.VarChar(255)
+  senha      String      @db.VarChar(255)
+  tipo       TipoUsuario @default(INSTITUICAO)
+
+  id_instituicao Int?
+  instituicao    Instituicao? @relation(fields: [id_instituicao], references: [id_instituicao])
+
+  adotante Adotante?
+}

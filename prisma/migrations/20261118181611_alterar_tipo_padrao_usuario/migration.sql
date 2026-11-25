@@ -1,0 +1,2 @@
+             
+ALTER TABLE "usuario" ALTER COLUMN "tipo" SET DEFAULT 'INSTITUICAO';
